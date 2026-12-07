@@ -1,0 +1,2113 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KINETIC // STUDIO — Цифровой дизайн и интерактивные системы</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    /* ==========================================================================
+       ДИЗАЙН-ТОКЕНЫ И ТЕМЫ (CSS VARIABLES)
+       ========================================================================== */
+    :root {
+      --bg-base: #07080b;
+      --bg-surface: rgba(16, 19, 27, 0.58);
+      --bg-surface-hover: rgba(24, 29, 41, 0.75);
+      --border-glass: rgba(255, 255, 255, 0.09);
+      --border-glass-hover: rgba(255, 255, 255, 0.24);
+      --text-primary: #f4f6fb;
+      --text-secondary: #98a2b3;
+      --text-muted: #667085;
+      --accent-primary: #00f0ff;
+      --accent-secondary: #7000ff;
+      --accent-glow: rgba(0, 240, 255, 0.25);
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+      --radius-sm: 8px;
+      --radius-md: 16px;
+      --radius-lg: 24px;
+      --radius-pill: 9999px;
+      --transition-smooth: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* Цветовая тема: Неоновый импульс (Cyan / Violet) */
+    [data-theme="cyber"] {
+      --accent-primary: #00f0ff;
+      --accent-secondary: #7000ff;
+      --accent-glow: rgba(0, 240, 255, 0.28);
+    }
+
+    /* Цветовая тема: Солнечный спектр (Amber / Crimson) */
+    [data-theme="solar"] {
+      --accent-primary: #ff5e00;
+      --accent-secondary: #ff0055;
+      --accent-glow: rgba(255, 94, 0, 0.28);
+    }
+
+    /* Цветовая тема: Изумрудная матрица (Emerald / Teal) */
+    [data-theme="emerald"] {
+      --accent-primary: #00ff88;
+      --accent-secondary: #0099ff;
+      --accent-glow: rgba(0, 255, 136, 0.25);
+    }
+
+    /* Цветовая тема: Монохромный хром (High-Contrast White / Silver) */
+    [data-theme="mono"] {
+      --accent-primary: #ffffff;
+      --accent-secondary: #8892b0;
+      --accent-glow: rgba(255, 255, 255, 0.22);
+    }
+
+    /* ==========================================================================
+       БАЗОВЫЙ СБРОС И ТИПОГРАФИКА
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    body {
+      min-height: 100vh;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Полноэкранный интерактивный Canvas */
+    #interactive-bg {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      pointer-events: auto;
+      display: block;
+    }
+
+    /* Мягкая виньетка поверх Canvas для идеальной читаемости текста */
+    .canvas-vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 45%, transparent 25%, rgba(7, 8, 11, 0.72) 100%);
+    }
+
+    /* Контейнер контента поверх фона */
+    .page-wrapper {
+      position: relative;
+      z-index: 2;
+      pointer-events: none; /* Позволяет мыши взаимодействовать с Canvas сквозь пустые области */
+    }
+
+    /* Возвращаем интерактивность всем кликабельным и текстовым блокам */
+    header, section, footer, .control-dock, .modal-backdrop, a, button, input, textarea, select {
+      pointer-events: auto;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 clamp(20px, 4vw, 48px);
+    }
+
+    /* ==========================================================================
+       ШАПКА (HEADER)
+       ========================================================================== */
+    .site-header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      padding: 18px 0;
+      transition: var(--transition-smooth);
+    }
+
+    .site-header.scrolled {
+      background: rgba(7, 8, 11, 0.72);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border-glass);
+      padding: 14px 0;
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .logo {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 1.15rem;
+      letter-spacing: -0.03em;
+      color: var(--text-primary);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo-slash {
+      color: var(--accent-primary);
+      transition: color 0.3s ease;
+    }
+
+    .logo-pulse {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-primary);
+      box-shadow: 0 0 12px var(--accent-primary);
+      animation: pulseGlow 2.4s infinite ease-in-out;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.45); opacity: 0.55; }
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 32px;
+      list-style: none;
+    }
+
+    .nav-links a {
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: color 0.25s ease;
+      position: relative;
+    }
+
+    .nav-links a:hover {
+      color: var(--text-primary);
+    }
+
+    .nav-links a::after {
+      content: '';
+      position: absolute;
+      bottom: -4px;
+      left: 0;
+      width: 0%;
+      height: 1.5px;
+      background: var(--accent-primary);
+      transition: width 0.3s ease;
+    }
+
+    .nav-links a:hover::after {
+      width: 100%;
+    }
+
+    /* ==========================================================================
+       КНОПКИ
+       ========================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 13px 26px;
+      border-radius: var(--radius-pill);
+      font-family: var(--font-sans);
+      font-size: 0.92rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: var(--transition-smooth);
+      user-select: none;
+    }
+
+    .btn-primary {
+      background: var(--text-primary);
+      color: #07080b;
+      box-shadow: 0 4px 24px rgba(255, 255, 255, 0.14);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-primary);
+      color: #050608;
+      box-shadow: 0 6px 30px var(--accent-glow);
+      transform: translateY(-2px);
+    }
+
+    .btn-glass {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-primary);
+      border-color: var(--border-glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .btn-glass:hover {
+      background: rgba(255, 255, 255, 0.11);
+      border-color: var(--border-glass-hover);
+      transform: translateY(-2px);
+    }
+
+    .btn-sm {
+      padding: 9px 18px;
+      font-size: 0.85rem;
+    }
+
+    /* ==========================================================================
+       HERO-СЕКЦИЯ
+       ========================================================================== */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 130px 0 80px;
+      pointer-events: none;
+    }
+
+    .hero-content {
+      max-width: 860px;
+      pointer-events: none;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 16px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--accent-primary);
+      margin-bottom: 28px;
+      pointer-events: auto;
+    }
+
+    .hero-title {
+      font-size: clamp(2.6rem, 6.5vw, 5.4rem);
+      font-weight: 800;
+      line-height: 1.04;
+      letter-spacing: -0.04em;
+      margin-bottom: 26px;
+      color: var(--text-primary);
+    }
+
+    .hero-title .accent-text {
+      background: linear-gradient(120deg, var(--accent-primary), var(--text-primary) 55%, var(--accent-secondary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-subtitle {
+      font-size: clamp(1.05rem, 1.8vw, 1.28rem);
+      color: var(--text-secondary);
+      max-width: 620px;
+      margin-bottom: 38px;
+      font-weight: 400;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 52px;
+      pointer-events: auto;
+    }
+
+    .interaction-hint {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      padding: 10px 16px;
+      border-radius: var(--radius-md);
+      background: rgba(12, 14, 20, 0.45);
+      border: 1px dashed rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(8px);
+      pointer-events: auto;
+    }
+
+    .hint-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--accent-primary);
+    }
+
+    /* ==========================================================================
+       ОБЩИЕ ЗАГОЛОВКИ СЕКЦИЙ
+       ========================================================================== */
+    section {
+      padding: 110px 0;
+    }
+
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 24px;
+      margin-bottom: 56px;
+    }
+
+    .section-tag {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--accent-primary);
+      display: block;
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      font-size: clamp(2rem, 4vw, 3.1rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.12;
+    }
+
+    .section-desc {
+      max-width: 440px;
+      color: var(--text-secondary);
+      font-size: 0.98rem;
+    }
+
+    /* ==========================================================================
+       СЕКЦИЯ УСЛУГ (GLASSMORPHISM CARDS)
+       ========================================================================== */
+    .services-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 24px;
+    }
+
+    .glass-card {
+      background: var(--bg-surface);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border-glass);
+      border-radius: var(--radius-lg);
+      padding: 36px;
+      transition: var(--transition-smooth);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .glass-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+      opacity: 0.6;
+    }
+
+    .glass-card:hover {
+      background: var(--bg-surface-hover);
+      border-color: var(--border-glass-hover);
+      transform: translateY(-6px);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    .card-index {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: var(--accent-primary);
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .card-icon-wrap {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-glass);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent-primary);
+      margin-bottom: 24px;
+      transition: var(--transition-smooth);
+    }
+
+    .glass-card:hover .card-icon-wrap {
+      background: var(--accent-primary);
+      color: #050608;
+      box-shadow: 0 0 24px var(--accent-glow);
+    }
+
+    .card-title {
+      font-size: 1.4rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 14px;
+    }
+
+    .card-text {
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+      margin-bottom: 28px;
+    }
+
+    .card-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .tag-pill {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      padding: 5px 11px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--text-secondary);
+    }
+
+    /* ==========================================================================
+       СЕКЦИЯ КЕЙСОВ (ПОРТФОЛИО + ФИЛЬТРЫ + МОДАЛКА)
+       ========================================================================== */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 36px;
+    }
+
+    .filter-btn {
+      padding: 9px 20px;
+      border-radius: var(--radius-pill);
+      background: rgba(16, 19, 27, 0.55);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-glass);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 0.86rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+    }
+
+    .filter-btn:hover {
+      color: var(--text-primary);
+      border-color: var(--border-glass-hover);
+    }
+
+    .filter-btn.active {
+      background: var(--accent-primary);
+      color: #050608;
+      border-color: var(--accent-primary);
+      font-weight: 600;
+    }
+
+    .cases-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 28px;
+    }
+
+    .case-card {
+      background: var(--bg-surface);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border-glass);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .case-card.hidden {
+      display: none;
+    }
+
+    .case-card:hover {
+      transform: translateY(-6px);
+      border-color: var(--accent-primary);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    }
+
+    .case-visual {
+      height: 220px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-bottom: 1px solid var(--border-glass);
+    }
+
+    /* Процедурные графические обложки для кейсов */
+    .case-visual-1 {
+      background: radial-gradient(circle at 20% 20%, rgba(0, 240, 255, 0.25), transparent 60%),
+                  radial-gradient(circle at 80% 80%, rgba(112, 0, 255, 0.3), transparent 60%),
+                  #0d1017;
+    }
+
+    .case-visual-2 {
+      background: radial-gradient(circle at 75% 25%, rgba(255, 94, 0, 0.25), transparent 60%),
+                  radial-gradient(circle at 25% 80%, rgba(255, 0, 85, 0.25), transparent 60%),
+                  #110d14;
+    }
+
+    .case-visual-3 {
+      background: radial-gradient(circle at 50% 20%, rgba(0, 255, 136, 0.24), transparent 65%),
+                  radial-gradient(circle at 80% 85%, rgba(0, 153, 255, 0.25), transparent 60%),
+                  #0b1214;
+    }
+
+    .case-visual-4 {
+      background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.16), transparent 60%),
+                  linear-gradient(135deg, #131620 0%, #090b10 100%);
+    }
+
+    .case-art-badge {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      letter-spacing: 0.08em;
+      padding: 10px 18px;
+      border-radius: var(--radius-md);
+      background: rgba(7, 8, 11, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(8px);
+      color: var(--text-primary);
+      transition: transform 0.4s ease;
+    }
+
+    .case-card:hover .case-art-badge {
+      transform: scale(1.06);
+    }
+
+    .case-body {
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .case-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--accent-primary);
+    }
+
+    .case-title {
+      font-size: 1.3rem;
+      font-weight: 700;
+    }
+
+    .case-summary {
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+    }
+
+    /* ==========================================================================
+       СЕКЦИЯ О ПОДХОДЕ / ЦИФРЫ
+       ========================================================================== */
+    .metrics-panel {
+      background: var(--bg-surface);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--border-glass);
+      border-radius: var(--radius-lg);
+      padding: clamp(32px, 5vw, 60px);
+      display: grid;
+      grid-template-columns: 1.1fr 1fr;
+      gap: 48px;
+      align-items: center;
+    }
+
+    .approach-text h3 {
+      font-size: clamp(1.7rem, 3vw, 2.4rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      margin-bottom: 18px;
+      line-height: 1.18;
+    }
+
+    .approach-text p {
+      color: var(--text-secondary);
+      margin-bottom: 24px;
+      font-size: 1rem;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 24px;
+    }
+
+    .stat-box {
+      padding: 24px;
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .stat-num {
+      font-family: var(--font-mono);
+      font-size: clamp(1.9rem, 3.2vw, 2.6rem);
+      font-weight: 700;
+      color: var(--accent-primary);
+      line-height: 1.1;
+      margin-bottom: 8px;
+    }
+
+    .stat-label {
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+    }
+
+    /* ==========================================================================
+       ФУТЕР И ФОРМА ОБРАТНОЙ СВЯЗИ
+       ========================================================================== */
+    .site-footer {
+      padding: 90px 0 50px;
+      border-top: 1px solid var(--border-glass);
+      background: linear-gradient(to top, rgba(7, 8, 11, 0.92), rgba(7, 8, 11, 0.55));
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+
+    .footer-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 56px;
+      margin-bottom: 64px;
+    }
+
+    .footer-lead h2 {
+      font-size: clamp(2rem, 3.8vw, 3rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      margin-bottom: 18px;
+    }
+
+    .footer-lead p {
+      color: var(--text-secondary);
+      max-width: 420px;
+      margin-bottom: 28px;
+    }
+
+    .contact-direct {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+    }
+
+    .contact-direct a {
+      color: var(--text-primary);
+      text-decoration: none;
+      transition: color 0.25s ease;
+    }
+
+    .contact-direct a:hover {
+      color: var(--accent-primary);
+    }
+
+    .contact-form {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-glass);
+      border-radius: var(--radius-lg);
+      padding: 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .form-group label {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: var(--radius-sm);
+      background: rgba(7, 8, 11, 0.65);
+      border: 1px solid var(--border-glass);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .form-control:focus {
+      border-color: var(--accent-primary);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    textarea.form-control {
+      resize: vertical;
+      min-height: 100px;
+    }
+
+    .form-feedback {
+      display: none;
+      padding: 14px 18px;
+      border-radius: var(--radius-sm);
+      background: rgba(0, 255, 136, 0.12);
+      border: 1px solid rgba(0, 255, 136, 0.35);
+      color: #a7f3d0;
+      font-size: 0.9rem;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .form-feedback.visible {
+      display: flex;
+      animation: fadeInUp 0.35s ease;
+    }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .footer-bottom {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding-top: 28px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    /* ==========================================================================
+       КОМПАКТНАЯ ПАНЕЛЬ УПРАВЛЕНИЯ ФОНОМ (CONTROL DOCK)
+       ========================================================================== */
+    .control-dock {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      z-index: 60;
+      width: 310px;
+      max-width: calc(100vw - 44px);
+      background: rgba(12, 15, 22, 0.82);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--border-glass-hover);
+      border-radius: var(--radius-md);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65);
+      overflow: hidden;
+      transition: var(--transition-smooth);
+    }
+
+    .dock-header {
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      user-select: none;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .dock-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .dock-status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-primary);
+      box-shadow: 0 0 8px var(--accent-primary);
+    }
+
+    .dock-toggle-btn {
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      padding: 2px 6px;
+      border-radius: 4px;
+      transition: color 0.2s;
+    }
+
+    .dock-toggle-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .dock-body {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      transition: max-height 0.35s ease, opacity 0.25s ease, padding 0.35s ease;
+    }
+
+    .control-dock.collapsed .dock-body {
+      max-height: 0;
+      opacity: 0;
+      padding-top: 0;
+      padding-bottom: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .control-dock.collapsed .dock-header {
+      border-bottom-color: transparent;
+    }
+
+    .dock-group-label {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .mode-pills {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+
+    .mode-btn {
+      text-align: left;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: all 0.2s ease;
+    }
+
+    .mode-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-primary);
+    }
+
+    .mode-btn.active {
+      background: rgba(255, 255, 255, 0.11);
+      border-color: var(--accent-primary);
+      color: var(--text-primary);
+    }
+
+    .mode-btn.active::after {
+      content: '●';
+      color: var(--accent-primary);
+      font-size: 0.7rem;
+    }
+
+    .theme-swatches {
+      display: flex;
+      gap: 10px;
+    }
+
+    .swatch-btn {
+      flex: 1;
+      height: 28px;
+      border-radius: 8px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+      position: relative;
+    }
+
+    .swatch-btn:hover {
+      transform: scale(1.06);
+    }
+
+    .swatch-btn.active {
+      border-color: #ffffff;
+      box-shadow: 0 0 12px rgba(255, 255, 255, 0.35);
+    }
+
+    .swatch-cyber { background: linear-gradient(135deg, #00f0ff, #7000ff); }
+    .swatch-solar { background: linear-gradient(135deg, #ff5e00, #ff0055); }
+    .swatch-emerald { background: linear-gradient(135deg, #00ff88, #0099ff); }
+    .swatch-mono { background: linear-gradient(135deg, #ffffff, #525866); }
+
+    /* Кастомный ползунок интенсивности */
+    .range-slider {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      outline: none;
+      cursor: pointer;
+    }
+
+    .range-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--accent-primary);
+      box-shadow: 0 0 10px var(--accent-glow);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    .range-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+    }
+
+    /* ==========================================================================
+       МОДАЛЬНОЕ ОКНО ДЕТАЛЕЙ КЕЙСА
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(4, 5, 8, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+      animation: fadeIn 0.25s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .modal-window {
+      width: 100%;
+      max-width: 640px;
+      background: #10131c;
+      border: 1px solid var(--border-glass-hover);
+      border-radius: var(--radius-lg);
+      padding: 36px;
+      position: relative;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.75);
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 22px;
+      right: 22px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border-glass);
+      color: var(--text-primary);
+      font-size: 1.1rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s;
+    }
+
+    .modal-close:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .modal-tag {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--accent-primary);
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    .modal-title {
+      font-size: 1.8rem;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+
+    .modal-desc {
+      color: var(--text-secondary);
+      font-size: 0.98rem;
+      margin-bottom: 24px;
+      line-height: 1.65;
+    }
+
+    .modal-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+
+    .modal-metric-item {
+      padding: 14px;
+      border-radius: var(--radius-sm);
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-glass);
+    }
+
+    .modal-metric-val {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 1.15rem;
+      color: var(--accent-primary);
+    }
+
+    .modal-metric-lbl {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    /* ==========================================================================
+       АДАПТИВНОСТЬ (MOBILE & TABLET)
+       ========================================================================== */
+    @media (max-width: 960px) {
+      .metrics-panel,
+      .footer-grid {
+        grid-template-columns: 1fr;
+        gap: 36px;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .nav-links {
+        display: none;
+      }
+      .form-row {
+        grid-template-columns: 1fr;
+      }
+      .stats-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+      .modal-metrics {
+        grid-template-columns: 1fr;
+      }
+      .control-dock {
+        bottom: 14px;
+        right: 14px;
+        width: calc(100vw - 28px);
+      }
+    }
+  </style>
+</head>
+<body data-theme="cyber">
+
+  <!-- Полноэкранный интерактивный Canvas -->
+  <canvas id="interactive-bg"></canvas>
+  <div class="canvas-vignette"></div>
+
+  <!-- Основной слой контента -->
+  <div class="page-wrapper">
+
+    <!-- 1. Минималистичная шапка -->
+    <header class="site-header" id="site-header">
+      <div class="container header-inner">
+        <a href="#" class="logo">
+          <span class="logo-pulse"></span>
+          KINETIC <span class="logo-slash">//</span> STUDIO
+        </a>
+
+        <nav aria-label="Основная навигация">
+          <ul class="nav-links">
+            <li><a href="#services">Направления</a></li>
+            <li><a href="#cases">Кейсы</a></li>
+            <li><a href="#approach">Подход</a></li>
+            <li><a href="#contact">Контакты</a></li>
+          </ul>
+        </nav>
+
+        <a href="#contact" class="btn btn-glass btn-sm">Обсудить проект</a>
+      </div>
+    </header>
+
+    <!-- 2. Hero-секция -->
+    <section class="hero" id="top">
+      <div class="container">
+        <div class="hero-content">
+          <div class="hero-badge">
+            <span>SYS.V4 // ИНТЕРАКТИВНАЯ СРЕДА АКТИВНА</span>
+          </div>
+
+          <h1 class="hero-title">
+            Проектируем живые <span class="accent-text">цифровые системы</span> и интерфейсы будущего.
+          </h1>
+
+          <p class="hero-subtitle">
+            Независимая дизайн-студия полного цикла. Объединяем архитектурный минимализм, генеративную графику и инженерную точность для технологических брендов.
+          </p>
+
+          <div class="hero-actions">
+            <a href="#cases" class="btn btn-primary">Смотреть избранные кейсы</a>
+            <a href="#services" class="btn btn-glass">Наши компетенции</a>
+          </div>
+
+          <div class="interaction-hint">
+            <span class="hint-icon">✦</span>
+            <span>Двигайте курсором или кликайте по фону, чтобы создавать гравитационные импульсы</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Секция «Направления / Услуги» (Glassmorphism) -->
+    <section id="services">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="section-tag">01 // Компетенции</span>
+            <h2 class="section-title">Направления работы</h2>
+          </div>
+          <p class="section-desc">
+            Создаём целостные цифровые экосистемы — от визуальной ДНК бренда до высоконагруженных интерактивных веб-приложений.
+          </p>
+        </div>
+
+        <div class="services-grid">
+          <!-- Карточка 1 -->
+          <article class="glass-card">
+            <div>
+              <div class="card-index">
+                <span>[ 01 ]</span>
+                <span>PRODUCT & UI</span>
+              </div>
+              <div class="card-icon-wrap">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+              </div>
+              <h3 class="card-title">UI/UX дизайн и дизайн-системы</h3>
+              <p class="card-text">
+                Проектируем сложные SaaS-платформы, финтех-сервисы и мобильные продукты с фокусом на скорость сценариев, доступность и масштабируемые библиотеки компонентов.
+              </p>
+            </div>
+            <div class="card-tags">
+              <span class="tag-pill">UX-исследования</span>
+              <span class="tag-pill">Design Tokens</span>
+              <span class="tag-pill">Прототипирование</span>
+            </div>
+          </article>
+
+          <!-- Карточка 2 -->
+          <article class="glass-card">
+            <div>
+              <div class="card-index">
+                <span>[ 02 ]</span>
+                <span>IDENTITY & TYPE</span>
+              </div>
+              <div class="card-icon-wrap">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+              </div>
+              <h3 class="card-title">Брендинг и типографика</h3>
+              <p class="card-text">
+                Формируем характер технологических компаний через строгую модульную сетку, акцидентную типографику, генеративные паттерны и кинетическую айдентику.
+              </p>
+            </div>
+            <div class="card-tags">
+              <span class="tag-pill">Айдентика</span>
+              <span class="tag-pill">3D и моушн</span>
+              <span class="tag-pill">Гайдлайны</span>
+            </div>
+          </article>
+
+          <!-- Карточка 3 -->
+          <article class="glass-card">
+            <div>
+              <div class="card-index">
+                <span>[ 03 ]</span>
+                <span>CREATIVE DEV</span>
+              </div>
+              <div class="card-icon-wrap">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+              </div>
+              <h3 class="card-title">Интерактивная веб-разработка</h3>
+              <p class="card-text">
+                Воплощаем смелые концепции в чистом коде: WebGL/Canvas-симуляции, плавная физика микроанимаций, 60 FPS производительность и безупречный адаптив.
+              </p>
+            </div>
+            <div class="card-tags">
+              <span class="tag-pill">HTML5 Canvas</span>
+              <span class="tag-pill">Motion UI</span>
+              <span class="tag-pill">Frontend Arch</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Секция «Избранные кейсы» -->
+    <section id="cases">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <span class="section-tag">02 // Портфолио</span>
+            <h2 class="section-title">Избранные кейсы</h2>
+          </div>
+          <p class="section-desc">
+            Нажмите на карточку любого проекта, чтобы изучить задачу, технологический стек и измеримые бизнес-результаты.
+          </p>
+        </div>
+
+        <!-- Фильтры проектов -->
+        <div class="filter-bar" role="tablist" aria-label="Фильтр кейсов">
+          <button class="filter-btn active" data-filter="all">Все проекты (4)</button>
+          <button class="filter-btn" data-filter="fintech">Финтех и Web3</button>
+          <button class="filter-btn" data-filter="ai">AI & Data</button>
+          <button class="filter-btn" data-filter="brand">Брендинг</button>
+        </div>
+
+        <div class="cases-grid" id="cases-grid">
+          <!-- Кейс 1 -->
+          <article class="case-card" data-category="ai" data-case-id="0">
+            <div class="case-visual case-visual-1">
+              <span class="case-art-badge">NEURA // CLOUD OS</span>
+            </div>
+            <div class="case-body">
+              <div class="case-meta">
+                <span>AI & DATA PLATFORM</span>
+                <span>2026</span>
+              </div>
+              <h3 class="case-title">NeuraCore — Платформа оркестрации ИИ-агентов</h3>
+              <p class="case-summary">
+                Визуальный конструктор нейросетевых пайплайнов с нодовым редактором и живой телеметрией в реальном времени.
+              </p>
+            </div>
+          </article>
+
+          <!-- Кейс 2 -->
+          <article class="case-card" data-category="fintech" data-case-id="1">
+            <div class="case-visual case-visual-2">
+              <span class="case-art-badge">VORTEX // PAY</span>
+            </div>
+            <div class="case-body">
+              <div class="case-meta">
+                <span>FINTECH ECOSYSTEM</span>
+                <span>2026</span>
+              </div>
+              <h3 class="case-title">Vortex Pay — Мультивалютный процессинг нового поколения</h3>
+              <p class="case-summary">
+                Редизайн личного кабинета и публичного портала для B2B-платежей с мгновенной аналитикой ликвидности.
+              </p>
+            </div>
+          </article>
+
+          <!-- Кейс 3 -->
+          <article class="case-card" data-category="brand" data-case-id="2">
+            <div class="case-visual case-visual-3">
+              <span class="case-art-badge">SYNTHESIS // LAB</span>
+            </div>
+            <div class="case-body">
+              <div class="case-meta">
+                <span>GENERATIVE IDENTITY</span>
+                <span>2025</span>
+              </div>
+              <h3 class="case-title">Synthesis Lab — Генеративная айдентика биотеха</h3>
+              <p class="case-summary">
+                Алгоритмическая система визуализации белковых структур, адаптирующаяся под носители от веб-сайта до упаковки.
+              </p>
+            </div>
+          </article>
+
+          <!-- Кейс 4 -->
+          <article class="case-card" data-category="fintech" data-case-id="3">
+            <div class="case-visual case-visual-4">
+              <span class="case-art-badge">AETHER // TERMINAL</span>
+            </div>
+            <div class="case-body">
+              <div class="case-meta">
+                <span>TRADING INTERFACE</span>
+                <span>2025</span>
+              </div>
+              <h3 class="case-title">Aether Terminal — Высокочастотный торговый терминал</h3>
+              <p class="case-summary">
+                Ультраконтрастный модульный интерфейс с нулевой задержкой отрисовки графиков стакана и кастомными горячими клавишами.
+              </p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Секция «О подходе / Цифры» -->
+    <section id="approach">
+      <div class="container">
+        <div class="metrics-panel">
+          <div class="approach-text">
+            <span class="section-tag">03 // Философия и цифры</span>
+            <h3>Дизайн как кинетическая система, а не статичный макет</h3>
+            <p>
+              Мы отказываемся от шаблонных решений. Каждый пиксель, кривая безье и физический отклик интерфейса подчинены единой логике: снижать когнитивную нагрузку и вызывать эстетическое удовольствие от взаимодействия.
+            </p>
+            <a href="#contact" class="btn btn-glass">Запросить презентацию студии</a>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-box">
+              <div class="stat-num">48+</div>
+              <div class="stat-label">Запущенных цифровых продуктов с 2021 года</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-num">99.4%</div>
+              <div class="stat-label">Средний показатель Lighthouse Performance</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-num">14</div>
+              <div class="stat-label">Международных наград Awwwards и FWA</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-num">2.8×</div>
+              <div class="stat-label">Средний рост конверсии после редизайна</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Футер и форма обратной связи -->
+    <footer class="site-footer" id="contact">
+      <div class="container">
+        <div class="footer-grid">
+          <div class="footer-lead">
+            <span class="section-tag">04 // Начать диалог</span>
+            <h2>Готовы придать вашему продукту импульс?</h2>
+            <p>
+              Расскажите кратко о задаче — мы вернёмся с первичным аудитом, оценкой сроков и предложением по формату работы в течение 24 часов.
+            </p>
+            <div class="contact-direct">
+              <a href="mailto:hello@kinetic-studio.ru">hello@kinetic-studio.ru</a>
+              <a href="tel:+74950004288">+7 (495) 000-42-88</a>
+              <span style="color: var(--text-muted);">Москва // Амстердам // Удалённо по всему миру</span>
+            </div>
+          </div>
+
+          <form class="contact-form" id="contact-form">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="user-name">ВАШЕ ИМЯ *</label>
+                <input type="text" id="user-name" class="form-control" placeholder="Александр Волков" required>
+              </div>
+              <div class="form-group">
+                <label for="user-email">EMAIL ИЛИ TELEGRAM *</label>
+                <input type="text" id="user-email" class="form-control" placeholder="@alex_volkov / mail@company.ru" required>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="user-message">ОПИСАНИЕ ЗАДАЧИ</label>
+              <textarea id="user-message" class="form-control" placeholder="Нужен редизайн веб-платформы, интерактивный лендинг или дизайн-система..."></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%;">Отправить заявку</button>
+
+            <div class="form-feedback" id="form-feedback" role="status">
+              <span>✓</span>
+              <span>Заявка принята! Мы создали импульс в системе и скоро свяжемся с вами.</span>
+            </div>
+          </form>
+        </div>
+
+        <div class="footer-bottom">
+          <div>© 2026 KINETIC // STUDIO. Все права защищены.</div>
+          <div style="font-family: var(--font-mono);">CANVAS ENGINE // 60 FPS</div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Компактная панель управления интерактивным фоном -->
+  <aside class="control-dock" id="control-dock" aria-label="Настройки интерактивного фона">
+    <div class="dock-header" id="dock-header">
+      <div class="dock-title">
+        <span class="dock-status-dot"></span>
+        <span>BG.ENGINE // ПУЛЬТ</span>
+      </div>
+      <button class="dock-toggle-btn" id="dock-toggle" aria-label="Свернуть или развернуть панель">−</button>
+    </div>
+
+    <div class="dock-body">
+      <!-- Переключение режимов физики -->
+      <div>
+        <div class="dock-group-label">
+          <span>Режим поля</span>
+        </div>
+        <div class="mode-pills">
+          <button class="mode-btn active" data-mode="network">Геометрическая сеть</button>
+          <button class="mode-btn" data-mode="magnetic">Магнитное поле</button>
+          <button class="mode-btn" data-mode="wave">Волновой поток</button>
+        </div>
+      </div>
+
+      <!-- Цветовая схема -->
+      <div>
+        <div class="dock-group-label">
+          <span>Спектр</span>
+        </div>
+        <div class="theme-swatches">
+          <button class="swatch-btn swatch-cyber active" data-theme-target="cyber" title="Неоновый импульс"></button>
+          <button class="swatch-btn swatch-solar" data-theme-target="solar" title="Солнечный спектр"></button>
+          <button class="swatch-btn swatch-emerald" data-theme-target="emerald" title="Изумрудная матрица"></button>
+          <button class="swatch-btn swatch-mono" data-theme-target="mono" title="Монохромный хром"></button>
+        </div>
+      </div>
+
+      <!-- Интенсивность реакции -->
+      <div>
+        <div class="dock-group-label">
+          <span>Интенсивность реакции</span>
+          <span id="intensity-val">100%</span>
+        </div>
+        <input type="range" id="intensity-slider" class="range-slider" min="20" max="200" value="100">
+      </div>
+    </div>
+  </aside>
+
+  <!-- Модальное окно просмотра кейса -->
+  <div class="modal-backdrop" id="case-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-window">
+      <button class="modal-close" id="modal-close" aria-label="Закрыть окно">✕</button>
+      <span class="modal-tag" id="modal-tag">AI & DATA PLATFORM // 2026</span>
+      <h3 class="modal-title" id="modal-title">Название проекта</h3>
+      <p class="modal-desc" id="modal-desc">Подробное описание проекта.</p>
+      <div class="modal-metrics" id="modal-metrics"></div>
+      <div style="display: flex; justify-content: flex-end;">
+        <a href="#contact" class="btn btn-primary btn-sm" id="modal-cta">Заказать похожий проект</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ==========================================================================
+     * 1. ИНТЕРАКТИВНЫЙ ДВИЖОК ФОНА НА HTML5 CANVAS
+     * Поддерживает 3 физических режима, цветовую синхронизацию, притяжение/отталкивание,
+     * подсветку узлов и ударные волны (рябь) при клике.
+     * ==========================================================================
+     */
+    (function () {
+      const canvas = document.getElementById('interactive-bg');
+      const ctx = canvas.getContext('2d');
+
+      let width = canvas.width = window.innerWidth;
+      let height = canvas.height = window.innerHeight;
+
+      // Палитры для синхронизации Canvas с темой страницы
+      const palettes = {
+        cyber: {
+          primary: { r: 0, g: 240, b: 255 },
+          secondary: { r: 112, g: 0, b: 255 },
+          bgGlow: 'rgba(0, 240, 255, 0.08)'
+        },
+        solar: {
+          primary: { r: 255, g: 94, b: 0 },
+          secondary: { r: 255, g: 0, b: 85 },
+          bgGlow: 'rgba(255, 94, 0, 0.08)'
+        },
+        emerald: {
+          primary: { r: 0, g: 255, b: 136 },
+          secondary: { r: 0, g: 153, b: 255 },
+          bgGlow: 'rgba(0, 255, 136, 0.08)'
+        },
+        mono: {
+          primary: { r: 255, g: 255, b: 255 },
+          secondary: { r: 140, g: 150, b: 175 },
+          bgGlow: 'rgba(255, 255, 255, 0.06)'
+        }
+      };
+
+      // Состояние симуляции
+      const state = {
+        mode: 'network',      // 'network' | 'magnetic' | 'wave'
+        theme: 'cyber',
+        intensity: 1.0,       // Множитель реакции (0.2 .. 2.0)
+        mouse: {
+          x: -9999,
+          y: -9999,
+          active: false
+        },
+        ripples: [],          // Ударные волны при кликах
+        time: 0
+      };
+
+      let particles = [];
+
+      // Адаптивное количество частиц в зависимости от площади экрана
+      function getParticleCount() {
+        const area = width * height;
+        const count = Math.floor(area / 12500);
+        return Math.max(45, Math.min(135, count));
+      }
+
+      class Particle {
+        constructor(index, total) {
+          this.index = index;
+          this.total = total;
+          this.reset(true);
+        }
+
+        reset(initial = false) {
+          this.x = Math.random() * width;
+          this.y = Math.random() * height;
+          this.baseX = this.x;
+          this.baseY = this.y;
+          this.vx = (Math.random() - 0.5) * 0.8;
+          this.vy = (Math.random() - 0.5) * 0.8;
+          this.radius = Math.random() * 2.2 + 1.1;
+          this.isSecondary = Math.random() > 0.65;
+          this.phase = Math.random() * Math.PI * 2;
+        }
+
+        update() {
+          const radiusInfluence = 210 * state.intensity;
+          const dxMouse = state.mouse.x - this.x;
+          const dyMouse = state.mouse.y - this.y;
+          const distMouse = Math.hypot(dxMouse, dyMouse);
+
+          if (state.mode === 'network') {
+            // РЕЖИМ 1: Геометрическая сеть — свободный дрейф + мягкое притяжение и подсветка у курсора
+            this.x += this.vx * (0.7 + state.intensity * 0.3);
+            this.y += this.vy * (0.7 + state.intensity * 0.3);
+
+            if (this.x < 0 || this.x > width) this.vx *= -1;
+            if (this.y < 0 || this.y > height) this.vy *= -1;
+
+            if (state.mouse.active && distMouse < radiusInfluence && distMouse > 1) {
+              const force = (1 - distMouse / radiusInfluence) * 0.035 * state.intensity;
+              this.x += dxMouse * force;
+              this.y += dyMouse * force;
+            }
+          } else if (state.mode === 'magnetic') {
+            // РЕЖИМ 2: Магнитное поле — частицы упруго возвращаются к якорям и отталкиваются с завихрением
+            const spring = 0.04;
+            this.vx += (this.baseX - this.x) * spring;
+            this.vy += (this.baseY - this.y) * spring;
+
+            if (state.mouse.active && distMouse < radiusInfluence && distMouse > 1) {
+              const push = (1 - distMouse / radiusInfluence) * 6.5 * state.intensity;
+              const angle = Math.atan2(dyMouse, dxMouse);
+              // Отталкивание + легкое тангенциальное завихрение
+              this.vx -= Math.cos(angle) * push - Math.sin(angle) * push * 0.35;
+              this.vy -= Math.sin(angle) * push + Math.cos(angle) * push * 0.35;
+            }
+
+            this.vx *= 0.86;
+            this.vy *= 0.86;
+            this.x += this.vx;
+            this.y += this.vy;
+          } else if (state.mode === 'wave') {
+            // РЕЖИМ 3: Волновой поток — гармонические синусоидальные течения
+            this.x += (1.1 + Math.sin(this.phase + state.time) * 0.5) * (0.6 + state.intensity * 0.4);
+            this.y += Math.sin(this.x * 0.006 + state.time * 1.4 + this.phase) * 1.3 * state.intensity;
+
+            if (state.mouse.active && distMouse < radiusInfluence && distMouse > 1) {
+              const repel = (1 - distMouse / radiusInfluence) * 4.5 * state.intensity;
+              this.y -= (dyMouse / distMouse) * repel;
+            }
+
+            if (this.x > width + 20) {
+              this.x = -20;
+              this.y = Math.random() * height;
+            }
+            if (this.y < 0) this.y = height;
+            if (this.y > height) this.y = 0;
+          }
+
+          // Реакция на клики (ударные волны / рябь)
+          for (let i = 0; i < state.ripples.length; i++) {
+            const r = state.ripples[i];
+            const dxR = this.x - r.x;
+            const dyR = this.y - r.y;
+            const distR = Math.hypot(dxR, dyR);
+            const band = Math.abs(distR - r.radius);
+
+            if (band < 45 && distR > 1) {
+              const impulse = (1 - band / 45) * r.strength * 4.2 * state.intensity;
+              this.x += (dxR / distR) * impulse;
+              this.y += (dyR / distR) * impulse;
+            }
+          }
+        }
+
+        draw(palette) {
+          const dx = state.mouse.x - this.x;
+          const dy = state.mouse.y - this.y;
+          const dist = Math.hypot(dx, dy);
+          const highlightRadius = 200 * state.intensity;
+          const boost = state.mouse.active && dist < highlightRadius ? (1 - dist / highlightRadius) : 0;
+
+          const col = this.isSecondary ? palette.secondary : palette.primary;
+          const alpha = Math.min(1, 0.35 + boost * 0.65);
+          const drawRadius = this.radius + boost * 2.4;
+
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, drawRadius, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${col.r}, ${col.g}, ${col.b}, ${alpha})`;
+          ctx.fill();
+
+          // Ореол свечения при приближении курсора
+          if (boost > 0.25) {
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, drawRadius * 3.2, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(${col.r}, ${col.g}, ${col.b}, ${boost * 0.16})`;
+            ctx.fill();
+          }
+        }
+      }
+
+      function initParticles() {
+        const count = getParticleCount();
+        particles = [];
+        for (let i = 0; i < count; i++) {
+          particles.push(new Particle(i, count));
+        }
+      }
+
+      // Отрисовка связей между близкими узлами и курсором
+      function drawConnections(palette) {
+        const maxDist = state.mode === 'network' ? 145 : 115;
+        const pCol = palette.primary;
+
+        for (let i = 0; i < particles.length; i++) {
+          const p1 = particles[i];
+
+          // Связь от частицы к курсору
+          if (state.mouse.active) {
+            const dxM = state.mouse.x - p1.x;
+            const dyM = state.mouse.y - p1.y;
+            const distM = Math.hypot(dxM, dyM);
+            const mouseLinkDist = 190 * state.intensity;
+
+            if (distM < mouseLinkDist) {
+              const alphaM = (1 - distM / mouseLinkDist) * 0.45;
+              ctx.beginPath();
+              ctx.moveTo(p1.x, p1.y);
+              ctx.lineTo(state.mouse.x, state.mouse.y);
+              ctx.strokeStyle = `rgba(${pCol.r}, ${pCol.g}, ${pCol.b}, ${alphaM})`;
+              ctx.lineWidth = 1.1;
+              ctx.stroke();
+            }
+          }
+
+          // Связи между соседними частицами
+          for (let j = i + 1; j < particles.length; j++) {
+            const p2 = particles[j];
+            const dx = p1.x - p2.x;
+            const dy = p1.y - p2.y;
+            const dist = Math.hypot(dx, dy);
+
+            if (dist < maxDist) {
+              const alpha = (1 - dist / maxDist) * 0.24;
+              ctx.beginPath();
+              ctx.moveTo(p1.x, p1.y);
+              ctx.lineTo(p2.x, p2.y);
+              ctx.strokeStyle = `rgba(${pCol.r}, ${pCol.g}, ${pCol.b}, ${alpha})`;
+              ctx.lineWidth = 0.85;
+              ctx.stroke();
+            }
+          }
+        }
+      }
+
+      // Отрисовка и обновление ударных волн (ряби) от кликов
+      function updateAndDrawRipples(palette) {
+        const pCol = palette.primary;
+        for (let i = state.ripples.length - 1; i >= 0; i--) {
+          const r = state.ripples[i];
+          r.radius += 7.5;
+          r.strength *= 0.955;
+
+          ctx.beginPath();
+          ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(${pCol.r}, ${pCol.g}, ${pCol.b}, ${r.strength * 0.45})`;
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+
+          if (r.strength < 0.02 || r.radius > Math.max(width, height)) {
+            state.ripples.splice(i, 1);
+          }
+        }
+      }
+
+      // Динамическое световое поле вокруг курсора
+      function drawCursorAura(palette) {
+        if (!state.mouse.active) return;
+        const pCol = palette.primary;
+        const sCol = palette.secondary;
+        const auraRadius = 260 * Math.max(0.7, state.intensity);
+
+        const grad = ctx.createRadialGradient(
+          state.mouse.x, state.mouse.y, 0,
+          state.mouse.x, state.mouse.y, auraRadius
+        );
+        grad.addColorStop(0, `rgba(${pCol.r}, ${pCol.g}, ${pCol.b}, 0.14)`);
+        grad.addColorStop(0.5, `rgba(${sCol.r}, ${sCol.g}, ${sCol.b}, 0.05)`);
+        grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, width, height);
+      }
+
+      // Главный цикл анимации
+      function animate() {
+        state.time += 0.016;
+        const palette = palettes[state.theme] || palettes.cyber;
+
+        ctx.clearRect(0, 0, width, height);
+
+        drawCursorAura(palette);
+
+        for (let i = 0; i < particles.length; i++) {
+          particles[i].update();
+        }
+
+        drawConnections(palette);
+
+        for (let i = 0; i < particles.length; i++) {
+          particles[i].draw(palette);
+        }
+
+        updateAndDrawRipples(palette);
+
+        requestAnimationFrame(animate);
+      }
+
+      // Обработчики событий мыши, касаний и ресайза
+      window.addEventListener('resize', () => {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+        initParticles();
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        state.mouse.x = e.clientX;
+        state.mouse.y = e.clientY;
+        state.mouse.active = true;
+      });
+
+      window.addEventListener('mouseleave', () => {
+        state.mouse.active = false;
+      });
+
+      window.addEventListener('mousedown', (e) => {
+        // Игнорируем клики по элементам управления, чтобы не мешать UI
+        if (e.target.closest('.control-dock') || e.target.closest('.modal-window')) return;
+        state.ripples.push({
+          x: e.clientX,
+          y: e.clientY,
+          radius: 10,
+          strength: 1.0
+        });
+      });
+
+      // Поддержка сенсорных экранов
+      window.addEventListener('touchstart', (e) => {
+        if (e.touches.length > 0) {
+          const t = e.touches[0];
+          state.mouse.x = t.clientX;
+          state.mouse.y = t.clientY;
+          state.mouse.active = true;
+          state.ripples.push({
+            x: t.clientX,
+            y: t.clientY,
+            radius: 10,
+            strength: 1.0
+          });
+        }
+      }, { passive: true });
+
+      window.addEventListener('touchmove', (e) => {
+        if (e.touches.length > 0) {
+          state.mouse.x = e.touches[0].clientX;
+          state.mouse.y = e.touches[0].clientY;
+          state.mouse.active = true;
+        }
+      }, { passive: true });
+
+      window.addEventListener('touchend', () => {
+        state.mouse.active = false;
+      });
+
+      // Запуск симуляции после загрузки окна
+      window.addEventListener('load', () => {
+        initParticles();
+        animate();
+      });
+
+      /**
+       * ==========================================================================
+       * 2. ПАНЕЛЬ УПРАВЛЕНИЯ ФОНОМ (UI CONTROLS)
+       * ==========================================================================
+       */
+      const controlDock = document.getElementById('control-dock');
+      const dockHeader = document.getElementById('dock-header');
+      const dockToggle = document.getElementById('dock-toggle');
+      const modeButtons = document.querySelectorAll('.mode-btn');
+      const swatchButtons = document.querySelectorAll('.swatch-btn');
+      const intensitySlider = document.getElementById('intensity-slider');
+      const intensityVal = document.getElementById('intensity-val');
+
+      // Сворачивание / разворачивание панели
+      dockHeader.addEventListener('click', () => {
+        controlDock.classList.toggle('collapsed');
+        dockToggle.textContent = controlDock.classList.contains('collapsed') ? '+' : '−';
+      });
+
+      // Переключение режима физики
+      modeButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          modeButtons.forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.mode = btn.dataset.mode;
+
+          // При переключении в магнитное поле фиксируем текущие якоря
+          if (state.mode === 'magnetic') {
+            particles.forEach(p => {
+              p.baseX = p.x;
+              p.baseY = p.y;
+            });
+          }
+        });
+      });
+
+      // Переключение цветовой схемы
+      swatchButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          swatchButtons.forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          const selectedTheme = btn.dataset.themeTarget;
+          state.theme = selectedTheme;
+          document.body.setAttribute('data-theme', selectedTheme);
+        });
+      });
+
+      // Изменение интенсивности реакции
+      intensitySlider.addEventListener('input', (e) => {
+        const val = parseInt(e.target.value, 10);
+        state.intensity = val / 100;
+        intensityVal.textContent = `${val}%`;
+      });
+
+      /**
+       * ==========================================================================
+       * 3. ИНТЕРАКТИВНЫЕ ЭЛЕМЕНТЫ ЛЕНДИНГА (ШАПКА, ФИЛЬТРЫ, МОДАЛКА, ФОРМА)
+       * ==========================================================================
+       */
+      // Эффект шапки при скролле
+      const siteHeader = document.getElementById('site-header');
+      window.addEventListener('scroll', () => {
+        if (window.scrollY > 30) {
+          siteHeader.classList.add('scrolled');
+        } else {
+          siteHeader.classList.remove('scrolled');
+        }
+      });
+
+      // Фильтрация кейсов
+      const filterBtns = document.querySelectorAll('.filter-btn');
+      const caseCards = document.querySelectorAll('.case-card');
+
+      filterBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          filterBtns.forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          const category = btn.dataset.filter;
+
+          caseCards.forEach((card) => {
+            if (category === 'all' || card.dataset.category === category) {
+              card.classList.remove('hidden');
+            } else {
+              card.classList.add('hidden');
+            }
+          });
+        });
+      });
+
+      // Данные для модального окна кейсов
+      const casesData = [
+        {
+          tag: 'AI & DATA PLATFORM // 2026',
+          title: 'NeuraCore — Платформа оркестрации ИИ-агентов',
+          desc: 'Мы спроектировали с нуля визуальную среду сборки мультиагентных систем. Внедрили кастомный Canvas-движок для связей между узлами, тёмную высококонтрастную тему для многочасовой работы инженеров и единую дизайн-систему из 120+ компонентов.',
+          metrics: [
+            { val: '−42%', lbl: 'Время сборки пайплайна' },
+            { val: '60 FPS', lbl: 'При 500+ активных нодах' },
+            { val: '+180%', lbl: 'Рост активных команд' }
+          ]
+        },
+        {
+          tag: 'FINTECH ECOSYSTEM // 2026',
+          title: 'Vortex Pay — Мультивалютный процессинг',
+          desc: 'Полное переосмысление пользовательского пути в B2B-эквайринге: от мгновенного онбординга до интерактивных дашбордов движения капитала. Добавили микроанимации подтверждения транзакций и адаптивный интерфейс для мобильных руководителей.',
+          metrics: [
+            { val: '3.4×', lbl: 'Ускорение онбординга' },
+            { val: '99.9%', lbl: 'Точность UX-сценариев' },
+            { val: '+64%', lbl: 'Конверсия в подключение' }
+          ]
+        },
+        {
+          tag: 'GENERATIVE IDENTITY // 2025',
+          title: 'Synthesis Lab — Генеративная айдентика биотеха',
+          desc: 'Разработали параметрический генератор визуальной айдентики, который строит уникальные графические паттерны на основе реальных молекулярных данных компании. Айдентика одинаково выразительно работает в веб-среде и на физических носителях.',
+          metrics: [
+            { val: '∞', lbl: 'Уникальных паттернов' },
+            { val: '2 Awards', lbl: 'Awwwards & CSSDA' },
+            { val: '100%', lbl: 'Узнаваемость в нише' }
+          ]
+        },
+        {
+          tag: 'TRADING INTERFACE // 2025',
+          title: 'Aether Terminal — Высокочастотный торговый терминал',
+          desc: 'Создали эргономичное рабочее пространство для профессиональных трейдеров с кастомизируемой сеткой виджетов, мгновенным откликом ордеров и выверенной цветовой кодировкой рисков.',
+          metrics: [
+            { val: '< 12мс', lbl: 'Визуальный отклик UI' },
+            { val: '−35%', lbl: 'Ошибок при вводе ордеров' },
+            { val: '4.9 / 5', lbl: 'Оценка фокус-группы' }
+          ]
+        }
+      ];
+
+      const modal = document.getElementById('case-modal');
+      const modalClose = document.getElementById('modal-close');
+      const modalCta = document.getElementById('modal-cta');
+      const modalTag = document.getElementById('modal-tag');
+      const modalTitle = document.getElementById('modal-title');
+      const modalDesc = document.getElementById('modal-desc');
+      const modalMetrics = document.getElementById('modal-metrics');
+
+      caseCards.forEach((card) => {
+        card.addEventListener('click', () => {
+          const idx = parseInt(card.dataset.caseId, 10);
+          const item = casesData[idx];
+          if (!item) return;
+
+          modalTag.textContent = item.tag;
+          modalTitle.textContent = item.title;
+          modalDesc.textContent = item.desc;
+          modalMetrics.innerHTML = item.metrics.map(m => `
+            <div class="modal-metric-item">
+              <div class="modal-metric-val">${m.val}</div>
+              <div class="modal-metric-lbl">${m.lbl}</div>
+            </div>
+          `).join('');
+
+          modal.classList.add('open');
+        });
+      });
+
+      function closeModal() {
+        modal.classList.remove('open');
+      }
+
+      modalClose.addEventListener('click', closeModal);
+      modalCta.addEventListener('click', closeModal);
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+      });
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && modal.classList.contains('open')) {
+          closeModal();
+        }
+      });
+
+      // Интерактивный отклик при отправке формы в футере
+      const contactForm = document.getElementById('contact-form');
+      const formFeedback = document.getElementById('form-feedback');
+
+      contactForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+
+        // Запускаем серию визуальных импульсов на Canvas в честь отправки
+        for (let i = 0; i < 3; i++) {
+          setTimeout(() => {
+            state.ripples.push({
+              x: width * (0.35 + i * 0.15),
+              y: height * 0.5,
+              radius: 15,
+              strength: 1.2
+            });
+          }, i * 160);
+        }
+
+        formFeedback.classList.add('visible');
+        contactForm.reset();
+
+        setTimeout(() => {
+          formFeedback.classList.remove('visible');
+        }, 6000);
+      });
+    })();
+  </script>
+</body>
+</html>
